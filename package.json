@@ -1,0 +1,13 @@
+{
+  "name": "mini-photo-editor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minimal photo editor served over a simple Node server (works behind ngrok)",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
+

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mini Photo Editor</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-theme="dark">
+    <header class="topbar">
+      <div class="left">
+        <strong>Mini Photo Editor</strong>
+        <nav class="menus">
+          <div class="menu">
+            <button class="menu-btn">Tệp</button>
+            <div class="menu-drop">
+              <label class="menu-item">
+                <input id="file-input" type="file" accept="image/*" hidden />
+                Mở ảnh…
+              </label>
+              <button id="webcam-open" class="menu-item">Chụp webcam…</button>
+              <button id="export-btn" class="menu-item" disabled>Xuất PNG</button>
+            </div>
+          </div>
+          <div class="menu"><button class="menu-btn">Chỉnh sửa</button></div>
+          <div class="menu"><button class="menu-btn">Hình ảnh</button></div>
+          <div class="menu"><button class="menu-btn">Lựa chọn</button></div>
+          <div class="menu"><button class="menu-btn">Bộ lọc</button></div>
+          <div class="menu"><button class="menu-btn">Cửa sổ</button></div>
+          <div class="menu"><button class="menu-btn">Trợ giúp</button></div>
+        </nav>
+      </div>
+      <div class="right">
+        <button id="undo-btn" class="btn" title="Ctrl+Z" disabled>↶</button>
+        <button id="redo-btn" class="btn" title="Ctrl+Y" disabled>↷</button>
+        <span class="sep"></span>
+        <button id="theme-toggle" class="btn" title="Chuyển theme">🌗</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar left toolbar">
+        <div class="tools vertical">
+          <button data-tool="hand" class="tool active" title="Pan (H)">✋</button>
+          <button data-tool="select-rect" class="tool" title="Rect Select (M)">▭</button>
+          <button data-tool="lasso" class="tool" title="Lasso (L)">🔗</button>
+          <button data-tool="brush" class="tool" title="Brush (B)">🖌</button>
+          <button data-tool="eraser" class="tool" title="Eraser (E)">🩹</button>
+          <button data-tool="liquify" class="tool" title="Liquify (W)">💧</button>
+          <button data-tool="crop" class="tool" title="Crop (C)">✂</button>
+        </div>
+        <div class="subpanel" id="brush-panel" hidden>
+          <label>Kích thước cọ <input id="brush-size" type="range" min="1" max="200" value="40" /></label>
+          <label>Độ mềm <input id="brush-soft" type="range" min="0" max="1" step="0.05" value="0.4" /></label>
+        </div>
+      </aside>
+
+      <main class="stage">
+        <div class="tabbar"><span id="doc-name">Không có tài liệu</span></div>
+        <div class="canvas-wrap">
+          <canvas id="view" width="1024" height="768"></canvas>
+          <div id="hint" class="hint">Mở ảnh để bắt đầu</div>
+        </div>
+        <div class="statusbar">
+          <span id="zoom-label">100%</span>
+          <span id="pos-label">x: -, y: -</span>
+          <span id="tool-label">Tool: Hand</span>
+        </div>
+      </main>
+
+      <aside class="sidebar right">
+        <div class="panel">
+          <h3>Layers</h3>
+          <div id="layers-list" class="layers-list"></div>
+          <div class="layers-actions">
+            <button id="add-layer-btn" class="btn">Thêm layer trống</button>
+            <label class="btn">
+              <input id="file-layer-input" type="file" accept="image/*" hidden />
+              Thêm layer ảnh
+            </label>
+            <button id="add-adj-btn" class="btn">Layer điều chỉnh</button>
+          </div>
+          <div class="layer-controls" id="layer-controls" hidden>
+            <label>Độ mờ (Opacity)
+              <input id="layer-opacity" type="range" min="0" max="100" value="100" />
+            </label>
+            <label>Blend mode
+              <select id="layer-blend">
+                <option value="source-over">Normal</option>
+                <option value="multiply">Multiply</option>
+                <option value="screen">Screen</option>
+                <option value="overlay">Overlay</option>
+                <option value="darken">Darken</option>
+                <option value="lighten">Lighten</option>
+                <option value="color-dodge">Color Dodge</option>
+                <option value="color-burn">Color Burn</option>
+                <option value="hard-light">Hard Light</option>
+                <option value="soft-light">Soft Light</option>
+                <option value="difference">Difference</option>
+                <option value="exclusion">Exclusion</option>
+                <option value="hue">Hue</option>
+                <option value="saturation">Saturation</option>
+                <option value="color">Color</option>
+                <option value="luminosity">Luminosity</option>
+              </select>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;">
+              <input id="layer-clipped" type="checkbox" /> Clip vào layer dưới
+            </label>
+            <div class="row">
+              <button id="layer-up" class="btn">Lên</button>
+              <button id="layer-down" class="btn">Xuống</button>
+              <button id="layer-del" class="btn">Xoá</button>
+            </div>
+            <div class="row">
+              <button id="layer-rename" class="btn">Đổi tên</button>
+              <button id="layer-dup" class="btn">Nhân bản</button>
+            </div>
+            <div class="row">
+              <button id="layer-add-mask" class="btn">Thêm mask</button>
+              <button id="layer-invert-mask" class="btn">Đảo mask</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Lựa chọn</h3>
+          <label>Feather (px)
+            <input id="sel-feather" type="range" min="0" max="50" value="4" />
+          </label>
+          <div class="row">
+            <button id="sel-to-mask" class="btn">Tạo mask từ vùng chọn</button>
+            <button id="sel-clear" class="btn">Huỷ vùng chọn</button>
+          </div>
+          <small>Gợi ý: Lasso (L) → Enter để chốt.</small>
+        </div>
+        <div class="panel">
+          <h3>Lịch sử</h3>
+          <div id="history-list" class="history-list"></div>
+        </div>
+        <div class="panel">
+          <h3>Điều chỉnh (Layer)</h3>
+          <label>Độ sáng
+            <input id="brightness" type="range" min="-100" max="100" value="0" />
+          </label>
+          <label>Tương phản
+            <input id="contrast" type="range" min="-100" max="100" value="0" />
+          </label>
+          <label>Bão hoà
+            <input id="saturation" type="range" min="-100" max="100" value="0" />
+          </label>
+        </div>
+        <div class="panel">
+          <h3>Bộ lọc (Adjustment)</h3>
+          <label>Loại
+            <select id="filter-type">
+              <option value="grayscale">Grayscale</option>
+              <option value="sepia">Sepia</option>
+              <option value="invert">Invert</option>
+              <option value="blur">Blur</option>
+              <option value="sharpen">Sharpen</option>
+            </select>
+          </label>
+          <label>Cường độ
+            <input id="filter-amount" type="range" min="0" max="100" value="40" />
+          </label>
+          <div class="row">
+            <button id="add-filter-layer" class="btn">Thêm bộ lọc</button>
+            <button id="update-filter-layer" class="btn">Cập nhật</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>AI (Demo cục bộ)</h3>
+          <div class="row">
+            <button id="ai-upscale-2x" class="btn">Nâng cấp 2x</button>
+            <button id="ai-auto-beauty" class="btn">Làm đẹp nhanh</button>
+          </div>
+          <small>Lưu ý: AI thật cần model (.onnx). Bản này dùng thuật toán cục bộ.</small>
+        </div>
+        <div class="panel">
+          <h3>Khung cắt</h3>
+          <button id="apply-crop" class="btn" disabled>Áp dụng cắt</button>
+          <button id="cancel-crop" class="btn" disabled>Huỷ</button>
+        </div>
+      </aside>
+    </div>
+
+    <script src="app.js"></script>
+
+    <!-- Webcam Modal -->
+    <div id="webcam-modal" class="modal" hidden>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Chụp ảnh từ webcam</h3>
+          <button id="webcam-close" class="btn sm">✕</button>
+        </div>
+        <div class="modal-body">
+          <video id="webcam-video" autoplay playsinline></video>
+        </div>
+        <div class="modal-footer">
+          <label class="chk">
+            <input type="checkbox" id="webcam-as-layer" /> Thêm như layer (nếu có tài liệu)
+          </label>
+          <div class="row">
+            <button id="webcam-capture" class="btn">Chụp</button>
+            <button id="webcam-cancel" class="btn">Đóng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+  </html>
